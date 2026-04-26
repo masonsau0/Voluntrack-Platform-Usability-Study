@@ -1,0 +1,136 @@
+---
+title: "Voluntrack Platform Usability Study"
+author: "Mason Au"
+date: "2025-07-09"
+output:
+  pdf_document:
+    latex_engine: xelatex
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Background
+
+Voluntrack is a volunteer-management platform that was iterated through two
+candidate interfaces — a **single-modal** (text-only) and a **multi-modal**
+(text + voice) version. Each clinician in the pilot used both interfaces and
+rated them on the **System Usability Scale (SUS)**. This study answers two
+operational questions:
+
+1. Is one interface measurably better than the other?
+2. If we want to detect a target lift in task-completion rate in a follow-up
+   study, how many participants do we need?
+
+## Data
+
+```{r}
+sus <- read.csv("main_sheet_sus_with_scores.csv")
+head(sus)
+```
+
+Each row is one clinician with two paired SUS scores
+(`SUS_Score_Single`, `SUS_Score_Multi`).
+
+## 1. Comparing the two interfaces
+
+### Visual summary with 95% confidence intervals
+
+Side-by-side boxplots show distribution and centre; mean ± 95% CI error bars
+show estimation precision.
+
+```{r}
+single <- sus$SUS_Score_Single
+multi  <- sus$SUS_Score_Multi
+
+ci_bounds <- function(x) {
+  n   <- length(x)
+  m   <- mean(x)
+  se  <- sd(x) / sqrt(n)
+  moe <- qt(0.975, df = n - 1) * se
+  c(lower = m - moe, upper = m + moe)
+}
+
+ci_single <- ci_bounds(single)
+ci_multi  <- ci_bounds(multi)
+
+result <- data.frame(
+  Condition = c("Single", "Multi"),
+  Mean      = c(mean(single), mean(multi)),
+  CI_lower  = c(ci_single["lower"], ci_multi["lower"]),
+  CI_upper  = c(ci_single["upper"], ci_multi["upper"])
+)
+print(result)
+
+boxplot(single, multi, names = c("Single", "Multi"),
+        ylab = "SUS Score",
+        main = "SUS Scores by Interface")
+arrows(1, ci_single["lower"], 1, ci_single["upper"], angle = 90, code = 3, length = 0.1)
+arrows(2, ci_multi["lower"],  2, ci_multi["upper"],  angle = 90, code = 3, length = 0.1)
+points(1, mean(single), pch = 19, col = "red")
+points(2, mean(multi),  pch = 19, col = "red")
+```
+
+The multi-modal interface has a higher mean and a tighter spread, suggesting
+clinicians prefer it.
+
+### Paired t-test
+
+Each clinician rated both interfaces, so a **paired** test is the right choice.
+
+* H0: μ_single = μ_multi
+* H1: μ_single ≠ μ_multi
+
+```{r}
+t_result <- t.test(single, multi, paired = TRUE)
+print(t_result)
+```
+
+p = 0.00082 < 0.05 → **reject H0**. The multi-modal interface scores
+significantly higher on SUS than the single-modal interface. The visual and
+statistical conclusions agree.
+
+## 2. Sample size for a follow-up A/B test
+
+Suppose a follow-up study aims to detect a lift in task-completion rate from
+**50% → 80%**, at α = 0.05 with **80% power**, using a two-proportion test.
+
+The required sample size is estimated by Monte Carlo simulation:
+
+```{r power-chunk, warning=FALSE, message=FALSE}
+p_old <- 0.50
+p_new <- 0.80
+alpha <- 0.05
+power <- 0.80
+sims  <- 10000
+
+compute_power <- function(n_per_group) {
+  rejects <- replicate(sims, {
+    x1 <- rbinom(1, n_per_group, p_old)
+    x2 <- rbinom(1, n_per_group, p_new)
+    pv <- prop.test(c(x1, x2),
+                    c(n_per_group, n_per_group),
+                    correct = FALSE)$p.value
+    pv < alpha
+  })
+  mean(rejects)
+}
+
+n_candidates <- 10:150
+powers       <- sapply(n_candidates, compute_power)
+required_n   <- n_candidates[which(powers >= power)[1]]
+
+print(paste0("Required sample size per group = ", required_n))
+```
+
+**~39 participants per group** (≈78 total) are needed to reach 80% power at
+α = 0.05.
+
+## Conclusions
+
+* The **multi-modal interface** is significantly preferred (paired t-test
+  p = 0.00082).
+* A follow-up confirmatory study should recruit **at least 78 participants**
+  to detect the targeted 30-point lift in completion rate at conventional
+  significance and power thresholds.
