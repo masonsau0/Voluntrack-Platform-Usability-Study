@@ -1,7 +1,7 @@
 # Voluntrack Platform Usability Study
 
 Quantitative usability study comparing **two iterations of the Voluntrack
-volunteer-management platform** : a single-modal (text-only) interface and a
+volunteer-management platform**: a single-modal (text-only) interface and a
 multi-modal (text + voice) interface. Each clinician evaluated both interfaces
 in a within-subjects design and rated them on the **System Usability Scale
 (SUS)**.
@@ -28,7 +28,7 @@ The analysis answers two operational questions:
 | Analysis | Why |
 |---|---|
 | Side-by-side boxplots with 95 % CI error bars | Visualise both spread and estimation precision |
-| Paired t-test on SUS scores | Each clinician rates both interfaces : paired design controls for person-level variation |
+| Paired t-test on SUS scores | Each clinician rates both interfaces: paired design controls for person-level variation |
 | Monte Carlo power simulation (`rbinom` + `prop.test`) | Empirically size the follow-up study without distributional assumptions beyond the binomial |
 
 ## Repository layout
